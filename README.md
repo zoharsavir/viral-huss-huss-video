@@ -10,8 +10,6 @@ Make **"In this town…"** vertical videos in your web browser. Write a story, p
 
 ## Use it
 
-**Try it now:** https://zoharsavir.github.io/viral-huss-huss-video/
-
 **As a website (nothing to download):** in your GitHub repository, open *Settings → Pages*, choose *Deploy from a branch*, pick `main` and `/ (root)`. GitHub then gives you a link that anyone can open.
 
 **On your own computer:** install [Python](https://www.python.org/downloads/), then run this in the project folder (`python3` on Mac and Linux):
