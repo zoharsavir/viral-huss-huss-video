@@ -1,0 +1,12 @@
+{
+  "name": "blocktown",
+  "version": "1.0.0",
+  "description": "Make 'In this town…' blocky story videos in your browser.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "node --test"
+  }
+}
