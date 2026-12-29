@@ -83,6 +83,30 @@ function faceTexture(mood) {
     g.beginPath(); g.moveTo(92, 174); g.quadraticCurveTo(140, 190, 178, 156); g.stroke();
   } else if (mood === 'sleep') {
     line(62, 108, 104, 108); line(152, 108, 194, 108); oval(128, 176, 12, 12);
+  } else if (mood === 'faded') {
+    // Heavy lids over red eyes, and a lazy lopsided grin.
+    for (const x of [82, 174]) {
+      paint('#ffb3b3', () => oval(x, 108, 27, 20));
+      oval(x, 112, 11, 11);
+      g.clearRect(x - 30, 80, 60, 26);
+      line(x - 27, 106, x + 27, 106);
+    }
+    paint('rgba(240, 70, 90, 0.4)', () => { oval(56, 148, 26, 14); oval(200, 148, 26, 14); });
+    g.beginPath(); g.moveTo(88, 164); g.quadraticCurveTo(128, 206, 176, 160); g.stroke();
+  } else if (mood.startsWith('alien')) {
+    for (const [x, tilt] of [[74, 0.45], [182, -0.45]]) {
+      g.beginPath(); g.ellipse(x, 110, 34, 50, -tilt, 0, Math.PI * 2); g.fill();
+      paint('#fff', () => oval(x + 10, 88, 9, 12));
+    }
+    if (mood === 'alien-angry') {
+      line(34, 40, 112, 76); line(222, 40, 144, 76);
+      arc(128, 218, 30, 1.2 * Math.PI, 1.8 * Math.PI);
+    } else if (mood === 'alien-faded') {
+      paint('#69c95a', () => { g.fillRect(28, 52, 92, 56); g.fillRect(136, 52, 92, 56); });
+      line(38, 108, 112, 108); line(144, 108, 218, 108);
+      paint('#ff5c6c', () => { oval(70, 132, 12, 7); oval(186, 132, 12, 7); });
+      g.beginPath(); g.arc(128, 176, 40, 0, Math.PI); g.closePath(); g.fill();
+    } else line(108, 190, 148, 190);
   } else { eyes(); line(100, 172, 156, 172); }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -117,6 +141,38 @@ function hair(style, color) {
     );
   } else if (style === 'bun') {
     group.add(box(0.9, 0.22, 0.84, m, 0, 0.42, -0.02, 0.09), box(0.36, 0.34, 0.36, m, 0, 0.68, -0.12, 0.15));
+  }
+  return group;
+}
+
+// A rolled joint: white paper with a glowing tip, pointing forward out of the hand.
+function makeJoint() {
+  const group = new THREE.Group();
+  const paper = cylinder(0.12, 0.065, 0.7, mat(0xf8f4e6), 0, 0, 0.32, 10);
+  const ember = cylinder(0.125, 0.125, 0.11, mat(0xff6b1a, { emissive: 0xff4400, emissiveIntensity: 1 }), 0, 0, 0.71, 10);
+  paper.rotation.x = ember.rotation.x = Math.PI / 2;
+  group.add(paper, ember);
+  return group;
+}
+
+const PUFFS = 10;
+function makeSmoke() {
+  const geometry = new THREE.SphereGeometry(1, 10, 8);
+  const group = new THREE.Group();
+  for (let i = 0; i < PUFFS; i++) {
+    group.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+      color: 0xf1f3f5, emissive: 0x777777, transparent: true, depthWrite: false,
+    })));
+  }
+  return group;
+}
+
+function antennae(skin) {
+  const group = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const stalk = cylinder(0.035, 0.035, 0.45, mat(skin), side * 0.24, 0.56, 0, 8);
+    stalk.rotation.z = -side * 0.35;
+    group.add(stalk, ball(0.1, mat(0xff5cf0, { emissive: 0xc026d3 }), side * 0.33, 0.8, 0));
   }
   return group;
 }
@@ -195,7 +251,7 @@ function makeTrophy() {
   return group;
 }
 
-export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'flat', hairColor = 0x3b2417, badge, tie, hat }) {
+export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'flat', hairColor = 0x3b2417, badge, tie, hat, alien }) {
   const root = new THREE.Group();
   const figure = new THREE.Group();    // the whole person, tipped over for falls and push-ups
   const body = new THREE.Group();      // everything above the hips
@@ -215,7 +271,9 @@ export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'fl
   const head = new THREE.Group();
   head.position.y = 0.42;
   head.add(box(0.84, 0.78, 0.76, skinMat, 0, 0, 0, 0.2), hair(hairStyle, hairColor));
-  const faceMaterial = new THREE.MeshStandardMaterial({ map: faceTexture('neutral'), transparent: true, roughness: 0.8 });
+  if (alien) { head.add(antennae(skin)); head.scale.setScalar(1.18); }
+  let mood = alien ? 'alien' : 'neutral';
+  const faceMaterial = new THREE.MeshStandardMaterial({ map: faceTexture(mood), transparent: true, roughness: 0.8 });
   const face = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), faceMaterial);
   face.position.z = 0.384;
   head.add(face);
@@ -259,6 +317,7 @@ export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'fl
     book: () => { const m = makeBook(); m.position.set(0, 0.62, 0.95); m.rotation.x = -0.35; body.add(m); return m; },
     phone: () => { const m = makePhone(); m.position.set(0, -1.12, 0.12); m.rotation.x = 1.6; armR.add(m); return m; },
     trophy: () => { const m = makeTrophy(); m.position.set(0, -1.1, 0); m.rotation.x = Math.PI; armR.add(m); return m; },
+    joint: () => { const m = makeJoint(); m.position.set(0, -1.0, 0); armR.add(m); return m; },
   };
   let holding = null;
   function hold(thing) {
@@ -267,8 +326,11 @@ export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'fl
     for (const [name, mesh] of Object.entries(held)) mesh.visible = name === holding;
   }
 
-  let mood = 'neutral';
-  const setMood = (next) => {
+  const setMood = (wanted) => {
+    // Aliens have their own three faces.
+    const next = !alien ? wanted
+      : wanted === 'angry' || wanted === 'determined' ? 'alien-angry'
+      : wanted === 'faded' || wanted === 'happy' || wanted === 'laugh' ? 'alien-faded' : 'alien';
     if (next === mood) return;
     mood = next;
     faceMaterial.map = faceTexture(next);
@@ -289,6 +351,30 @@ export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'fl
     armR.rotation.set(-0.45 - up * 0.5, 0, 0.12);
   }
 
+  // Lifts the joint to the mouth, holds it there, and lowers it again.
+  function drag(p) {
+    const c = (((p / 3) % 1) + 1) % 1;
+    const k = c < 0.14 ? c / 0.14 : c < 0.32 ? 1 : c < 0.46 ? 1 - (c - 0.32) / 0.14 : 0;
+    const e = k * k * (3 - 2 * k);
+    armR.rotation.set(-0.8 - e * 1.0, 0, 0.3 - e * 0.95);   // down and out, so the face shows
+  }
+
+  let smoke = null;
+  function puff(t) {
+    smoke ??= root.add(makeSmoke()).children.at(-1);
+    smoke.visible = true;
+    smoke.children.forEach((cloud, i) => {
+      const u = (((t * 0.42 + i / PUFFS) % 1) + 1) % 1;
+      cloud.position.set(
+        Math.sin(i * 2.4 + u * 3) * 0.6 * u,
+        body.position.y + 1.75 + u * 1.6,
+        0.6 + Math.cos(i * 1.7) * 0.2 * u,
+      );
+      cloud.scale.setScalar(0.08 + u * 0.34);
+      cloud.material.opacity = 0.48 * (1 - u) * Math.min(u * 8, 1);
+    });
+  }
+
   // A pose depends only on (action, time), so any frame can be rendered on its own.
   function pose(action, t, phase = 0) {
     for (const part of [figure, body, neck, head, armL, armR, legL, legR]) part.rotation.set(0, 0, 0);
@@ -297,6 +383,7 @@ export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'fl
     body.position.y = 1.0;
     legL.position.y = legR.position.y = 1.0;
     torso.scale.set(1, 1, 1);
+    if (smoke) smoke.visible = false;
     armL.userData.bell.visible = armR.userData.bell.visible = action === 'train';
     armL.rotation.z = -0.06;
     armR.rotation.z = 0.06;
@@ -535,6 +622,30 @@ export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'fl
         neck.rotation.x = 0.16 + Math.sin(p * 1.3) * 0.03;
         setMood('determined');
         break;
+      case 'smoke': {
+        drag(p);
+        armL.rotation.x = -0.12;
+        body.rotation.z = Math.sin(p * 1.4) * 0.05;
+        neck.rotation.x = -0.1;
+        head.rotation.z = Math.sin(p * 1.1) * 0.11;
+        setMood('faded');
+        puff(p);
+        break;
+      }
+      case 'chill': {   // sprawled on the ground, leaning back
+        drag(p);
+        body.position.y = 0.3;
+        legL.position.y = legR.position.y = 0.3;
+        legL.rotation.set(-1.55, 0.18, 0);
+        legR.rotation.set(-1.55, -0.18, 0);
+        body.rotation.x = -0.2;
+        armL.rotation.x = 0.55;
+        head.rotation.z = Math.sin(p * 0.9) * 0.14;
+        neck.rotation.x = 0.1;
+        setMood('faded');
+        puff(p);
+        break;
+      }
       case 'huss': {
         const hit = Math.exp(-hussHit(t).age * 13);
         body.rotation.x = 0.05 + hit * 0.3;
@@ -555,6 +666,8 @@ export function createCharacter({ shirt, pants, skin = 0xffd2a6, hairStyle = 'fl
       }
     }
 
+    // The joint keeps pointing forward however the arm is turned.
+    if (holding === 'joint') held.joint.quaternion.copy(armR.quaternion).invert();
     if (holding !== 'ball') return;
     if (action === 'dribble' || action === 'huss') dribble(t, action === 'huss');
     else if (action === 'shoot') {

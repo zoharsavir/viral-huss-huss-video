@@ -21,10 +21,10 @@ export const CASTS = ['hero', 'friends', 'crowd', 'duo', 'boss', 'empty'];
 export const ACTIONS = [
   'idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'sit', 'sleep', 'wave', 'point',
   'dance', 'cheer', 'clap', 'laugh', 'sad', 'cry', 'angry', 'shock', 'think',
-  'train', 'pushup', 'flex', 'dribble', 'shoot', 'swim', 'eat', 'read', 'phone', 'hack', 'huss',
+  'train', 'pushup', 'flex', 'dribble', 'shoot', 'swim', 'eat', 'read', 'phone', 'hack', 'smoke', 'chill', 'huss',
 ];
 export const SHOTS = ['wide', 'medium', 'close', 'face', 'low', 'side', 'orbit', 'aerial'];
-export const THINGS = ['ball', 'pizza', 'book', 'phone', 'trophy', 'cake', 'fish', 'hats'];
+export const THINGS = ['ball', 'pizza', 'book', 'phone', 'trophy', 'cake', 'fish', 'hats', 'couple', 'aliens', 'ufo'];
 
 // First match wins, so the order inside each table matters.
 const PLACE_WORDS = [
@@ -63,6 +63,8 @@ const ACTION_WORDS = [
   ['laugh', /\b(laugh(s|ed|ing)?|mock(s|ed)?|made fun)\b/],
   ['cry', /\b(cr(y|ies|ied|ying)|tears)\b/],
   ['angry', /\b(angry|mad|furious|yell(s|ed|ing)?|shout(s|ed|ing)?|hate[sd]?)\b/],
+  ['chill', /\bchill(s|ed|ing)?\b/],
+  ['smoke', /\b(smok(e|es|ed|ing)|weed|joints?|faded|fried|blunts?|stoned|gets? high)\b/],
   ['pushup', /\bpush[- ]?ups?\b/],
   ['flex', /\b(flex\w*|strongest|muscles?)\b/],
   ['swim', /\b(swim(s|ming)?|swam|dive[sd]?|splash\w*|float\w*)\b/],
@@ -98,6 +100,9 @@ const THING_WORDS = [
   ['cake', /\b(cake|birthday)\b/],
   ['fish', /\b(fish|goldfish)\b/],
   ['hats', /\b(birthday|part(y|ies|ying))\b/],
+  ['couple', /\b(his girl|girlfriend|his wife|couple)\b/],
+  ['aliens', /\b(aliens?|martians?|invasion|invade\w*)\b/],
+  ['ufo', /\b(ufos?|spaceships?|flying saucers?|invasion|invade\w*)\b/],
 ];
 const ACTION_THING = { dribble: 'ball', shoot: 'ball', eat: 'pizza', read: 'book', phone: 'phone' };
 // What people do when a line names one of these places and no action.
@@ -113,6 +118,8 @@ function cameraFor({ action, cast, secret, index, things }) {
   if (things.has('cake') || things.has('fish')) return 'medium';
   if (secret || action === 'sad' || action === 'cry') return 'close';
   if (index === 0) return 'aerial';
+  if (things.has('couple') && cast !== 'crowd') return 'medium';   // two people need the width
+  if (action === 'smoke' || action === 'chill') return cast === 'crowd' ? 'wide' : 'medium';
   if (action === 'shock' && cast === 'hero') return 'face';
   if (action === 'sit' || action === 'sleep' || action === 'shoot') return 'medium';
   if (action === 'pushup') return 'side';
@@ -121,7 +128,16 @@ function cameraFor({ action, cast, secret, index, things }) {
   return ['medium', 'orbit', 'close', 'side'][index % 4];
 }
 
+// "# say Siobhan = Shivawn" changes how the narrator pronounces a word; the captions keep your spelling.
+function pronunciations(source) {
+  return [...source.matchAll(/^\s*#\s*say\s+([^=\r\n]+?)\s*=\s*([^\r\n]+?)\s*$/gim)].map(([, word, sound]) => {
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return [new RegExp(`(?<![\\p{L}\\p{N}])${literal}(?![\\p{L}\\p{N}])`, 'giu'), sound];
+  });
+}
+
 export function parseStory(source) {
+  const sounds = pronunciations(String(source));
   const lines = String(source).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
   const shots = [];
   let place = 'street';
@@ -166,6 +182,7 @@ export function parseStory(source) {
       index,
       caption: speak,
       speak,
+      say: sounds.reduce((out, [re, sound]) => out.replace(re, () => sound), speak),
       huss,
       place,
       time,

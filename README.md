@@ -6,9 +6,11 @@ Make **"In this town…"** vertical videos in your web browser. Write a story, p
 - No video software: nothing like Blender, Roblox Studio or ffmpeg to install
 - Private: your story and video stay on your computer
 - Includes a narrator, word-by-word captions, music, sound effects and the "huss huss huss" finish
-- 18 places and 30 things to do, picked from the words in your story
+- 18 places and 32 things to do, picked from the words in your story
 
 ## Use it
+
+**Try it now:** https://zoharsavir.github.io/blocktown/
 
 **As a website (nothing to download):** in your GitHub repository, open *Settings → Pages*, choose *Deploy from a branch*, pick `main` and `/ (root)`. GitHub then gives you a link that anyone can open.
 
@@ -22,7 +24,7 @@ Use a recent **Chrome** or **Edge** on a computer. You need internet: the page l
 
 ## Write a story
 
-One line is one scene. Lines starting with `#` are ignored.
+One line is one scene. Lines starting with `#` are ignored, except `# say Siobhan = Shivawn`, which tells the narrator how to pronounce a name while the captions keep your spelling.
 
 ```text
 In this town, everybody goes out partying at night.
@@ -45,8 +47,8 @@ The new kid showed up. [school day crowd shock wide]
 | Place  | `street` `house` `school` `gym` `park` `court` `pool` `party` `stadium` `pizza` `shop` `beach` `stage` `library` `jail` `forest` `rooftop` `hospital` |
 | Time   | `day` `sunset` `night` |
 | Who    | `hero` `friends` `crowd` `duo` (hero and a rival) `boss` (mayor, teacher…) `empty` |
-| Doing  | `idle` `walk` `run` `sneak` `jump` `fall` `sit` `sleep` `wave` `point` `dance` `cheer` `clap` `laugh` `sad` `cry` `angry` `shock` `think` `train` `pushup` `flex` `dribble` `shoot` `swim` `eat` `read` `phone` `hack` `huss` |
-| Things | `ball` `pizza` `book` `phone` `trophy` `cake` `fish` `hats` |
+| Doing  | `idle` `walk` `run` `sneak` `jump` `fall` `sit` `sleep` `wave` `point` `dance` `cheer` `clap` `laugh` `sad` `cry` `angry` `shock` `think` `train` `pushup` `flex` `dribble` `shoot` `swim` `eat` `read` `phone` `hack` `smoke` `chill` `huss` |
+| Things | `ball` `pizza` `book` `phone` `trophy` `cake` `fish` `hats` `couple` `aliens` `ufo` |
 | Camera | `wide` `medium` `close` `face` `low` `side` `orbit` `aerial` |
 | Sound  | `quiet` |
 

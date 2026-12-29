@@ -10,6 +10,12 @@ const HERO = { shirt: 0xe03131, pants: 0x2b3a67, hairStyle: 'spiky', hairColor: 
 const RIVAL = { shirt: 0x212529, pants: 0x495057, hairStyle: 'cap', hairColor: 0xe8590c, badge: 0x22d3ee, skin: 0xe0ac69 };
 const BOSS = { shirt: 0x364a63, pants: 0x1f2a3a, hairStyle: 'flat', hairColor: 0xadb5bd, tie: 0xc92a2a, hat: 'top' };
 
+const GIRL = { shirt: 0xf06595, pants: 0x343a40, hairStyle: 'long', hairColor: 0x3b1f14, badge: 0x8ce99a };
+const ALIEN = { alien: true, skin: 0x7bea6a, hairStyle: 'none', shirt: 0xadb5bd, pants: 0x5f3dc4, badge: 0x39ff88 };
+// Where the three aliens stand: in front when they are on their own, otherwise around the others.
+const ALIENS_ALONE = [[0, 0.9], [-1.55, -0.2], [1.6, -0.3]];
+const ALIENS_AMONG = [[-2.05, -0.5], [2.05, -0.6], [0, -1.9]];
+
 const EXTRAS = [
   { shirt: 0x1c7ed6, pants: 0x343a40, hairStyle: 'cap', hairColor: 0x0b4f8a },
   { shirt: 0xf06595, pants: 0x5f3dc4, hairStyle: 'long', hairColor: 0xf2c14e, skin: 0xf1c27d },
@@ -28,7 +34,7 @@ const SPOTS = [[-1.95, -0.7], [1.95, -0.9], [-1.0, -2.5], [1.1, -2.7], [-2.9, -2
 // Narrow places get the crowd squeezed between the walls.
 const SPREAD = { house: 0.85, school: 0.9, gym: 0.85, library: 0.9, jail: 0.85, pizza: 0.9, shop: 0.9, hospital: 0.85 };
 
-const HOLDS = { dribble: 'ball', shoot: 'ball', eat: 'pizza', read: 'book', phone: 'phone' };
+const HOLDS = { dribble: 'ball', shoot: 'ball', eat: 'pizza', read: 'book', phone: 'phone', smoke: 'joint', chill: 'joint' };
 const WATER = -1.3;   // how deep swimmers sit
 
 // What everybody else does while the hero does something only one person would.
@@ -56,7 +62,32 @@ export function createDirector(width, height) {
   const rival = createCharacter(RIVAL);
   const boss = createCharacter(BOSS);
   const extras = EXTRAS.map(createCharacter);
-  scene.add(hero.root, rival.root, boss.root, ...extras.map((c) => c.root));
+  const girl = createCharacter(GIRL);
+  const aliens = [0, 1, 2].map(() => createCharacter(ALIEN));
+  scene.add(hero.root, rival.root, boss.root, girl.root, ...aliens.map((c) => c.root), ...extras.map((c) => c.root));
+
+  // The mothership.
+  const ufo = new THREE.Group();
+  const hull = mat(0x8f9bb3, { metalness: 0.7, roughness: 0.3 });
+  const lamp = mat(0x39ff88, { emissive: 0x22ff77, emissiveIntensity: 1 });
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.3, 0.5, 28), hull);
+  top.position.y = 0.25;
+  const belly = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 1.1, 0.4, 28), hull);
+  belly.position.y = -0.2;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    mat(0x74f0ff, { emissive: 0x1598aa, emissiveIntensity: 0.8 }));
+  dome.position.y = 0.5;
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(1.9, 5.5, 24, 1, true), new THREE.MeshBasicMaterial({
+    color: 0x7dffb0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  beam.position.y = -3.1;
+  ufo.add(top, belly, dome, beam);
+  for (let i = 0; i < 10; i++) {
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lamp);
+    light.position.set(Math.cos((i / 10) * Math.PI * 2) * 2.3, 0, Math.sin((i / 10) * Math.PI * 2) * 2.3);
+    ufo.add(light);
+  }
+  scene.add(ufo);
 
   const chair = new THREE.Group();
   chair.add(box(1.3, 0.16, 1.0, mat(0x22252b), 0, 0.5, -0.05, 0.06));
@@ -163,7 +194,9 @@ export function createDirector(width, height) {
 
     // ---------- the hero ----------
     let x = 0, z = 0.6 + travel, turn = 0, height = floor;
+    const couple = shot.things.includes('couple') && shot.cast !== 'duo' && shot.cast !== 'empty';
     if (shot.cast === 'duo') { x = -1.05; turn = 0.4; }
+    if (couple) { x = -0.82; turn = 0.18; }
     if (heroAction === 'sneak') { x = Math.min(0, -2.6 + t * 1.1); turn = x < 0 ? 0.7 : 0; }
     if (heroAction === 'pushup') { x = -1.2; z = 0.4; turn = 1.3; }
     if (heroAction === 'shoot' && (shot.place === 'court' || shot.place === 'stadium')) turn = Math.PI;
@@ -189,6 +222,28 @@ export function createDirector(width, height) {
       hero.root.position.set(bed ? -3.3 : 0, floor + (bed ? 1.1 : 0.3), bed ? -0.9 : 1.4);
     }
 
+    girl.root.visible = couple;
+    if (couple) {
+      girl.hold(HOLDS[heroAction] ?? null);
+      girl.setHat(false);
+      stand(girl, 0.82, z, -0.18, heroAction, actionTime, 0.9, height);
+    }
+
+    // ---------- the visitors ----------
+    const invaded = shot.things.includes('aliens');
+    aliens.forEach((alien, i) => {
+      alien.root.visible = invaded;
+      if (!invaded) return;
+      const [ax, az] = (shot.cast === 'empty' ? ALIENS_ALONE : ALIENS_AMONG)[i];
+      // While the town panics, the aliens look ready to fight.
+      const does = action === 'shock' || action === 'angry' ? 'angry' : action;
+      alien.hold(HOLDS[does] ?? null);
+      stand(alien, ax * spread, az + travel * 0.9, 0, does, actionTime, i * 0.8, floor);
+    });
+    ufo.visible = shot.things.includes('ufo') && !INDOOR.has(shot.place);
+    ufo.position.set(Math.sin(t * 0.7) * 0.4, floor + 5.6 + Math.sin(t * 1.6) * 0.2, -7);
+    ufo.rotation.y = t * 0.8;
+
     // ---------- rival, boss, everybody else ----------
     rival.root.visible = shot.cast === 'duo';
     if (rival.root.visible) {
@@ -205,11 +260,13 @@ export function createDirector(width, height) {
     }
 
     extras.forEach((extra, i) => {
-      extra.root.visible = i < count;
+      // The aliens take up three places, so fewer townspeople fit around them.
+      const spot = SPOTS[invaded ? i + 3 : i];
+      extra.root.visible = i < count && Boolean(spot);
       const { table: station, seat } = stations[i];
       station.visible = seat.visible = false;
-      if (i >= count) return;
-      let [ex, ez] = SPOTS[i];
+      if (!extra.root.visible) return;
+      let [ex, ez] = spot;
       if (shot.cast === 'boss') ez -= 1.6;
       ex *= spread;
       ez += travel * 0.9;
@@ -297,6 +354,7 @@ export function createDirector(width, height) {
       look.set(-3.1, 0.8, -2.2);
     }
     if (shot.action === 'pushup' || shot.action === 'fall') look.y = 1.0;
+    if (shot.action === 'chill') look.y = 1.25;
     if (shot.action === 'shoot' && shot.cast === 'hero') {
       at.set(3.4 - ease, 3.4, 9);
       look.set(0, 3.1, -2);

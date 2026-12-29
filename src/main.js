@@ -90,7 +90,7 @@ async function prepare() {
     spokenShots.forEach((shot, i) => { voices[shot.index] = clips[i]; });
   } else if (voice !== 'none') {
     for (const shot of spokenShots) {
-      voices[shot.index] = await speak(shot.speak, voice, () => status(`Recording the narrator, line ${shot.index + 1} of ${shots.length}…`, shot.index / shots.length));
+      voices[shot.index] = await speak(shot.say, voice, () => status(`Recording the narrator, line ${shot.index + 1} of ${shots.length}…`, shot.index / shots.length));
     }
   }
 
@@ -107,7 +107,7 @@ async function hear() {
   const voice = ui.voice.value;
   if (voice === 'none' || voice === 'own') { status('Choose one of the built-in voices to hear it.'); return; }
   const context = new AudioContext();            // created during the click so it may play
-  const line = parseStory(ui.story.value).find((shot) => shot.speak)?.speak ?? 'In this town, nobody sleeps.';
+  const line = parseStory(ui.story.value).find((shot) => shot.speak)?.say ?? 'In this town, nobody sleeps.';
   const clip = await speak(line, voice, () => status('Recording a sample line…'));
   const buffer = context.createBuffer(1, clip.samples.length, clip.rate);
   buffer.getChannelData(0).set(clip.samples);

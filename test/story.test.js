@@ -117,3 +117,11 @@ test('a narrated line that ends in huss plays its own scene first', () => {
   assert.ok(shot.things.includes('ball'));
   assert.equal(parseStory('Huss huss huss')[0].lead, null);
 });
+
+test('"# say" lines change the pronunciation but not the captions', () => {
+  const [shot, other] = parseStory('# say Siobhan = Shivawn\nSiobhan waved at Siobhans.\nNobody else did.');
+  assert.equal(shot.say, 'Shivawn waved at Siobhans.');
+  assert.equal(shot.speak, 'Siobhan waved at Siobhans.');
+  assert.equal(shot.caption, 'Siobhan waved at Siobhans.');
+  assert.equal(other.say, other.speak);
+});
